@@ -66,17 +66,20 @@ const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxGqw5WGuuNZmTk
 
 let scanner = null;
 let busy = false;
-  // 前回選択した公演を復元
 const performanceSelect = document.getElementById("performance");
-const savedPerformance = localStorage.getItem("selectedPerformance");
 
-if (savedPerformance) {
-  performanceSelect.value = savedPerformance;
-}
-
-// 公演を選び直したら保存
+// 公演を選んだら保存
 performanceSelect.addEventListener("change", function() {
   localStorage.setItem("selectedPerformance", this.value);
+});
+
+// 前回の公演を復元
+window.addEventListener("pageshow", function() {
+  const savedPerformance = localStorage.getItem("selectedPerformance");
+
+  if (savedPerformance) {
+    performanceSelect.value = savedPerformance;
+  }
 });
 let starting = false;
 
