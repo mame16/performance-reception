@@ -56,8 +56,7 @@ button {
   <option value="12/19(土) Sスタ">12/19 S</option>
 </select>
 
-<button onclick="alert('ボタンは反応しています'); startScanner()">カメラを起動</button>
-
+<button onclick="startScanner()">カメラを起動</button>
 <div id="reader"></div>
 <div id="result">公演を選択してカメラを起動してください</div>
 
@@ -67,6 +66,18 @@ const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxGqw5WGuuNZmTk
 
 let scanner = null;
 let busy = false;
+  // 前回選択した公演を復元
+const performanceSelect = document.getElementById("performance");
+const savedPerformance = localStorage.getItem("selectedPerformance");
+
+if (savedPerformance) {
+  performanceSelect.value = savedPerformance;
+}
+
+// 公演を選び直したら保存
+performanceSelect.addEventListener("change", function() {
+  localStorage.setItem("selectedPerformance", this.value);
+});
 let starting = false;
 
 async function startScanner() {
