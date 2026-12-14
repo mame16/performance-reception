@@ -92,7 +92,8 @@ function startScanner() {
   });
 }
 
-function onScanSuccess(decodedText) {
+
+async function onScanSuccess(decodedText) {
   if (busy) return;
   busy = true;
 
@@ -109,6 +110,49 @@ function onScanSuccess(decodedText) {
     busy = false;
     return;
   }
+
+  document.getElementById("result").innerText = "受付処理中…";
+
+  try {
+    // カメラの停止が完了するまで待つ
+    if (scanner && scanner.isScanning) {
+      await scanner.stop();
+    }
+
+    // 停止後にカメラ画面を片付ける
+    if (scanner) {
+      await scanner.clear();
+      scanner = null;
+    }
+
+    const form = document.createElement("form");
+    form.method = "POST";
+    form.action = APPS_SCRIPT_URL;
+
+    const fields = {
+      ticket: ticket,
+      performance: document.getElementById("performance").value
+    };
+
+    Object.entries(fields).forEach(([key, value]) => {
+      const input = document.createElement("input");
+      input.type = "hidden";
+      input.name = key;
+      input.value = value;
+      form.appendChild(input);
+    });
+
+    document.body.appendChild(form);
+    form.submit();
+
+  } catch (error) {
+    document.getElementById("result").innerText =
+      "カメラの停止に失敗しました。ページを再読み込みしてください。";
+    busy = false;
+    console.error(error);
+  }
+}
+
 
   scanner.stop().catch(() => {});
 
