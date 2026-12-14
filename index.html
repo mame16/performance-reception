@@ -1,1 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>公演受付</title>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<style>
+* { box-sizing: border-box; }
+body {
+  font-family: sans-serif;
+  text-align: center;
+  margin: 0 auto;
+  padding: 24px 18px;
+  max-width: 430px;
+  background: #f7f7f7;
+}
+h1 { font-size: 25px; }
+select, button {
+  width: 100%;
+  padding: 15px;
+  margin: 10px 0;
+  font-size: 17px;
+  border-radius: 12px;
+  border: 1px solid #ccc;
+}
+button {
+  background: #222;
+  color: white;
+  font-weight: bold;
+}
+#reader { width: 100%; margin: 20px auto; }
+#result {
+  margin-top: 20px;
+  padding: 25px 10px;
+  border-radius: 16px;
+  background: white;
+  font-size: 20px;
+  font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+<h1>🎫 公演受付</h1>
+
+<select id="performance">
+  <option value="">公演を選択してください</option>
+  <option value="12/14(月) Bスタ">12/14 B</option>
+  <option value="12/14(月) Sスタ">12/14 S</option>
+  <option value="12/15(火) Sスタ">12/15 S</option>
+  <option value="12/15(火) Bスタ">12/15 B</option>
+  <option value="12/16(水) Bスタ">12/16 B</option>
+  <option value="12/16(水) Sスタ">12/16 S</option>
+  <option value="12/19(土) Bスタ">12/19 B</option>
+  <option value="12/19(土) Sスタ">12/19 S</option>
+</select>
+
+<button onclick="startScanner()">カメラを起動</button>
+
+<div id="reader"></div>
+<div id="result">公演を選択してカメラを起動してください</div>
+
+<script>
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxGqw5WGuuNZmTk2L27nVN4z3yoXrBp6pyIon0HbpGemzfd5I4g6zr7Sna-cm3Bqckg/exec";
+
+let scanner = null;
+let busy = false;
+
+function startScanner() {
+  const performance = document.getElementById("performance").value;
+
+  if (!performance) {
+    alert("公演を選択してください");
+    return;
+  }
+
+  if (scanner) {
+    scanner.clear().catch(() => {});
+  }
+
+  scanner = new Html5Qrcode("reader");
+  busy = false;
+
+  scanner.start(
+    { facingMode: "environment" },
+    { fps: 10, qrbox: { width: 250, height: 250 } },
+    onScanSuccess
+  ).catch(error => {
+    document.getElementById("result").innerText =
+      "カメラを起動できません。カメラの使用を許可してください。";
+  });
+}
+
+function onScanSuccess(decodedText) {
+  if (busy) return;
+  busy = true;
+
+  let ticket = decodedText;
+
+  try {
+    const url = new URL(decodedText);
+    ticket = url.searchParams.get("ticket") || decodedText;
+  } catch (e) {}
+
+  if (!ticket) {
+    document.getElementById("result").innerText =
+      "チケット番号を読み取れませんでした。";
+    busy = false;
+    return;
+  }
+
+  scanner.stop().catch(() => {});
+
+  document.getElementById("result").innerText = "受付処理中…";
+
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = APPS_SCRIPT_URL;
+
+  const fields = {
+    ticket: ticket,
+    performance: document.getElementById("performance").value
+  };
+
+  Object.entries(fields).forEach(([key, value]) => {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = key;
+    input.value = value;
+    form.appendChild(input);
+  });
+
+  document.body.appendChild(form);
+  form.submit();
+}
+</script>
+</body>
+</html>
 
