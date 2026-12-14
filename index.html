@@ -61,13 +61,15 @@ button {
 <div id="reader"></div>
 <div id="result">公演を選択してカメラを起動してください</div>
 
+
 <script>
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxGqw5WGuuNZmTk2L27nVN4z3yoXrBp6pyIon0HbpGemzfd5I4g6zr7Sna-cm3Bqckg/exec";
 
 let scanner = null;
 let busy = false;
+let starting = false;
 
-function startScanner() {
+async function startScanner() {
   const performance = document.getElementById("performance").value;
 
   if (!performance) {
@@ -75,23 +77,38 @@ function startScanner() {
     return;
   }
 
-  if (scanner) {
-    scanner.clear().catch(() => {});
-  }
+  if (starting) return;
+  starting = true;
 
-  scanner = new Html5Qrcode("reader");
-  busy = false;
+  try {
+    if (scanner) {
+      if (scanner.isScanning) {
+        await scanner.stop();
+      }
+      await scanner.clear();
+      scanner = null;
+    }
 
-  scanner.start(
-    { facingMode: "environment" },
-    { fps: 10, qrbox: { width: 250, height: 250 } },
-    onScanSuccess
-  ).catch(error => {
+    busy = false;
+    scanner = new Html5Qrcode("reader");
+
+    await scanner.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 250, height: 250 } },
+      onScanSuccess
+    );
+
     document.getElementById("result").innerText =
-      "カメラを起動できません。カメラの使用を許可してください。";
-  });
-}
+      "QRコードを読み取ってください";
 
+  } catch (error) {
+    document.getElementById("result").innerText =
+      "カメラを起動できません。ページを再読み込みしてください。";
+    console.error(error);
+  } finally {
+    starting = false;
+  }
+}
 
 async function onScanSuccess(decodedText) {
   if (busy) return;
@@ -114,12 +131,10 @@ async function onScanSuccess(decodedText) {
   document.getElementById("result").innerText = "受付処理中…";
 
   try {
-    // カメラの停止が完了するまで待つ
     if (scanner && scanner.isScanning) {
       await scanner.stop();
     }
 
-    // 停止後にカメラ画面を片付ける
     if (scanner) {
       await scanner.clear();
       scanner = null;
@@ -147,36 +162,10 @@ async function onScanSuccess(decodedText) {
 
   } catch (error) {
     document.getElementById("result").innerText =
-      "カメラの停止に失敗しました。ページを再読み込みしてください。";
-    busy = false;
+      "受付処理に失敗しました。ページを再読み込みしてください。";
     console.error(error);
+    busy = false;
   }
-}
-
-
-  scanner.stop().catch(() => {});
-
-  document.getElementById("result").innerText = "受付処理中…";
-
-  const form = document.createElement("form");
-  form.method = "POST";
-  form.action = APPS_SCRIPT_URL;
-
-  const fields = {
-    ticket: ticket,
-    performance: document.getElementById("performance").value
-  };
-
-  Object.entries(fields).forEach(([key, value]) => {
-    const input = document.createElement("input");
-    input.type = "hidden";
-    input.name = key;
-    input.value = value;
-    form.appendChild(input);
-  });
-
-  document.body.appendChild(form);
-  form.submit();
 }
 </script>
 </body>
